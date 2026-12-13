@@ -85,7 +85,7 @@ struct LicensingTab: View {
             .padding(.vertical, 8)
         } else if let status = licensing.status, status.plan.isPaid {
             VStack(alignment: .leading, spacing: 16) {
-                activePlanSection(status: status)
+                activePlanSection
                 activationStateCard
             }
         } else if licensing.status != nil {
@@ -129,6 +129,21 @@ struct LicensingTab: View {
                     .stroke(Color.orange.opacity(0.25), lineWidth: 1)
             )
 
+        case .machineChangeLimit:
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Machine change limit reached")
+                    .font(.subheadline).fontWeight(.semibold)
+                Text("Your license has used all its machine changes. You can still use the Macs already assigned to it.")
+                    .font(.caption).foregroundColor(.secondary)
+                Button("Manage devices") {
+                    NSWorkspace.shared.open(SeatAPIConstants.accountURL)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .background(Color.orange.opacity(0.08))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+
         case .deactivatedRemotely:
             HStack(spacing: 12) {
                 Image(systemName: "xmark.circle.fill")
@@ -141,7 +156,7 @@ struct LicensingTab: View {
                 }
                 Spacer()
                 Button {
-                    licensing.validateNow()
+                    licensing.reactivateThisMac()
                 } label: {
                     Text("Re-activate")
                         .font(.subheadline).fontWeight(.semibold)
@@ -164,7 +179,7 @@ struct LicensingTab: View {
 
     // Active paid plan
     @ViewBuilder
-    private func activePlanSection(status: LicenseStatus) -> some View {
+    private var activePlanSection: some View {
         HStack(alignment: .center, spacing: 14) {
             ZStack {
                 RoundedRectangle(cornerRadius: 12)
@@ -188,15 +203,9 @@ struct LicensingTab: View {
                         .foregroundColor(.orange)
                         .clipShape(Capsule())
                 }
-                if let until = status.validUntil {
-                    Text("Renews \(until.formatted(date: .abbreviated, time: .omitted))")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                } else {
-                    Text("Lifetime — no expiry")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                }
+                Text("Lifetime license")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
 
                 // Seat usage badge
                 switch licensing.activationState {
@@ -290,7 +299,7 @@ struct LicensingTab: View {
                     Label("Restore", systemImage: "arrow.clockwise")
                 }
                 .buttonStyle(.bordered)
-                .help("Re-check for an existing subscription on your account")
+                .help("Re-check for an existing license on your account")
 
                 Spacer()
 

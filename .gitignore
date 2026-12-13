@@ -105,3 +105,11 @@ package-lock.json
 
 # Astro build cache
 .astro/
+
+# agents
+.claude/
+.codex
+.wrangler/
+graphify-out/
+AGENTS.md
+CLAUDE.md
