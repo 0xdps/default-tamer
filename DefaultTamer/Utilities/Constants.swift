@@ -97,8 +97,8 @@ struct NetworkConstants {
 }
 
 struct AnalyticsConfig {
-    static let umamiURL: String = Bundle.main.infoDictionary?["DTAnalyticsURL"] as? String ?? "https://analytics.0xlabs.space"
-    static let websiteID: String = Bundle.main.infoDictionary?["DTAnalyticsWebsiteID"] as? String ?? "babc74c5-5c94-4f0b-9a47-6b0b0fa12384"
+    static let dataflareHost: String = Bundle.main.infoDictionary?["DTAnalyticsURL"] as? String ?? "https://analytics.0xlabs.space"
+    static let dataflareProject: String = Bundle.main.infoDictionary?["DTAnalyticsWebsiteID"] as? String ?? "default-tamer"
 }
 
 struct FeedbackConfig {
