@@ -1,0 +1,45 @@
+DefaultTamer/Views/LicensingView.swift
+  s_e89e796023983f::t_767b674dc01144 88,182,206-208
+  s_e89e796023983f::t_c52cc82ac11536 132-146,159,302
+DefaultTamer/Services/LicensingManager.swift
+  s_e89e796023983f::t_c52cc82ac11536 99-109,181-184,186,189-194,302-305,443,484,490,496-497
+  s_e89e796023983f::t_767b674dc01144 76-77,141,146-149,185,475-476,481,500,508-509
+  s_e89e796023983f::t_f6f70cf50f87ba 498
+DefaultTamer/Models/LicensePlan.swift
+  s_e89e796023983f::t_767b674dc01144 5,11-12,25-26,28,42
+DefaultTamerTests/LicensingManagerTests.swift
+  s_e89e796023983f::t_767b674dc01144 19,22,28-29,61,71,81,86-87,89,96
+DefaultTamer/Services/SeatManager.swift
+  s_e89e796023983f::t_c52cc82ac11536 23,41-47,65,68,81,171,186-188
+.gitignore
+  h_95aea6b4aa8772 108-115
+DefaultTamer/Services/FeedbackManager.swift
+  s_e89e796023983f::t_8ebcf9d789785b 54,72
+.env.example
+  s_e89e796023983f::t_28f7fee8083d5f 23-25
+DefaultTamerScript
+  h_95aea6b4aa8772 1
+DefaultTamerWeb
+  h_95aea6b4aa8772 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0330ae805dad96e264c17463682454ce6cc2325f",
+  "prompts": {},
+  "humans": {
+    "h_95aea6b4aa8772": {
+      "author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_e89e796023983f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a268df-d17b-71c1-8e24-44d6f0c391e6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
