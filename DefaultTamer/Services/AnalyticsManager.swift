@@ -11,15 +11,13 @@ import AppKit
 class AnalyticsManager {
     static let shared = AnalyticsManager()
     
-    private let umamiURL = AnalyticsConfig.umamiURL
-    private let websiteID = AnalyticsConfig.websiteID
+    private let analyticsHost = AnalyticsConfig.dataflareHost
+    private let projectID = AnalyticsConfig.dataflareProject
     
     private init() {}
     
-    /// Sends an anonymous event to Umami if telemetry is enabled
     @MainActor
     func sendEvent(name: String, data: [String: Any]? = nil, completion: ((Bool) -> Void)? = nil) {
-        // Prefer in-memory settings (fast path, avoids disk decode per event)
         let telemetryEnabled = (NSApp.delegate as? AppDelegate)?.appState.settings.telemetryEnabled
             ?? PersistenceManager.shared.loadSettings().telemetryEnabled
         
@@ -45,7 +43,7 @@ class AnalyticsManager {
         eventData["install_id"] = installID
         
         let payload: [String: Any] = [
-            "website": websiteID,
+            "website": projectID,
             "hostname": "defaulttamer.app",
             "url": "/app/\(name)",
             "language": Locale.current.identifier,
@@ -60,7 +58,7 @@ class AnalyticsManager {
             "payload": payload
         ]
         
-        guard let url = URL(string: "\(umamiURL)/api/send"),
+        guard let url = URL(string: "\(analyticsHost)/api/send"),
               let jsonData = try? JSONSerialization.data(withJSONObject: body) else {
             completion?(false)
             return
@@ -69,7 +67,6 @@ class AnalyticsManager {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        // Required for Umami to accept the request correctly sometimes
         request.setValue("DefaultTamer/\(AppVersion.current)", forHTTPHeaderField: "User-Agent")
         request.httpBody = jsonData
         
@@ -94,7 +91,6 @@ class AnalyticsManager {
             Self.writeDebugLog(msg)
             completion?(true)
         }
-        // Async fire-and-forget
         task.resume()
     }
     

@@ -75,7 +75,7 @@ targets:
         DT_BASE_URL: "https://www.defaulttamer.app"
         DT_PROMO_URL: "https://www.defaulttamer.app/promo.json"
         DT_ANALYTICS_URL: "https://analytics.0xlabs.space"
-        DT_ANALYTICS_WEBSITE_ID: "babc74c5-5c94-4f0b-9a47-6b0b0fa12384"
+        DT_ANALYTICS_WEBSITE_ID: "default-tamer"
       configs:
         Debug:
           CODE_SIGN_IDENTITY: "Apple Development"
