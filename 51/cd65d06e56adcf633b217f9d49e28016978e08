@@ -1,0 +1,23 @@
+DefaultTamer/Utilities/Constants.swift
+  s_256b2d3095c67b::t_7377936423be95 100-101
+project.yml
+  s_256b2d3095c67b::t_7d09549cede469 78
+DefaultTamer/Services/AnalyticsManager.swift
+  s_256b2d3095c67b::t_ebf5ed58616a0c 14-15,46,61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "51cd65d06e56adcf633b217f9d49e28016978e08",
+  "prompts": {},
+  "sessions": {
+    "s_256b2d3095c67b": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "1a34c785-510c-48df-96b7-323d5140798d",
+        "model": "unknown"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
