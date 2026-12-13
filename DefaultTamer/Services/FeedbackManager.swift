@@ -51,6 +51,7 @@ struct FeedbackManager {
         return false
     }
 
+    @MainActor
     static func submit(name: String, rating: Double, comment: String) async throws {
         if let next = nextAllowedDate {
             throw FeedbackError.rateLimited(next)
@@ -68,6 +69,7 @@ struct FeedbackManager {
             "version":    AppVersion.current,
             "install_id": installID,
             "rating":     rating,
+            "is_pro":     LicensingManager.shared.hasPowerPlan,
             "comment":    comment.trimmingCharacters(in: .whitespaces),
         ]
         request.httpBody = try JSONSerialization.data(withJSONObject: payload)

@@ -60,6 +60,7 @@ final class LicensingManager: ObservableObject {
 
     @Published private(set) var status: LicenseStatus?
     @Published private(set) var isValidating = false
+    @Published var retryExhaustedMessage: String?
 
     /// Called synchronously after `status` changes so rule locking does not wait on a publisher.
     var onStatusChanged: (@MainActor () -> Void)?
@@ -72,8 +73,8 @@ final class LicensingManager: ObservableObject {
 
     private let appTokenKey       = "appToken"
     private let userIdKey         = "userId"
-    private let cachedStatusKey   = "cachedLicenseStatus"
-    private let cachedStatusAtKey = "cachedLicenseStatusAt"
+    private let cachedStatusKey   = "cachedLifetimeLicenseStatus"
+    private let cachedStatusAtKey = "cachedLifetimeLicenseStatusAt"
     /// Paid features survive a failed re-check only inside this window.
     private let offlineGraceInterval: TimeInterval = 7 * 24 * 60 * 60
     private var lastValidated: Date?
@@ -95,6 +96,17 @@ final class LicensingManager: ObservableObject {
 
     private init() {
         restoreCachedStatus()
+        seatManager.onActivationChanged = { [weak self] in
+            guard let self else { return }
+            switch self.activationState {
+            case .deactivatedRemotely, .overLimit, .machineChangeLimit:
+                self.cacheStatus(nil)
+            default:
+                break
+            }
+            self.objectWillChange.send()
+            self.onStatusChanged?()
+        }
         startBackgroundPolling()
     }
 
@@ -126,19 +138,15 @@ final class LicensingManager: ObservableObject {
     private func restoreCachedStatus() {
         guard let data = defaults.data(forKey: cachedStatusKey),
               let cached = try? JSONDecoder().decode(LicenseStatus.self, from: data) else { return }
-        if cached.plan.isPaid && !isCachedLicenseUsable(cached) { return }
+        if cached.plan.isPaid && (!seatManager.hasStoredActivation || !isCachedLicenseUsable()) { return }
         applyStatus(cached)
         appLogger.info("Restored cached license status: \(cached.plan.displayName, privacy: .public)")
     }
 
-    /// A paid cache is usable only when it has a timestamp inside the grace window
-    /// and its server-supplied expiry has not passed. Older caches had no timestamp
-    /// and cannot keep paid features unlocked.
-    private func isCachedLicenseUsable(_ cached: LicenseStatus) -> Bool {
-        guard let cachedAt = defaults.object(forKey: cachedStatusAtKey) as? Date,
-              Date().timeIntervalSince(cachedAt) <= offlineGraceInterval else { return false }
-        if let validUntil = cached.validUntil, validUntil < Date() { return false }
-        return true
+    /// A paid cache is usable inside the offline grace window.
+    private func isCachedLicenseUsable() -> Bool {
+        guard let cachedAt = defaults.object(forKey: cachedStatusAtKey) as? Date else { return false }
+        return Date().timeIntervalSince(cachedAt) <= offlineGraceInterval
     }
 
     /// Persists the current license status to UserDefaults for offline recovery.
@@ -170,12 +178,20 @@ final class LicensingManager: ObservableObject {
         onStatusChanged?()
     }
 
-    /// Whether the user has an active Power plan license.
-    var hasPowerPlan: Bool { status?.plan == .plus }
+    /// Whether this Mac has Power access, including the offline verification window.
+    var hasPowerPlan: Bool {
+        guard let status, status.plan.isPaid else { return false }
+        if case .activated = activationState { return true }
+        return activationState == .idle && seatManager.hasStoredActivation && isCachedLicenseUsable()
+    }
 
-    /// Whether a specific feature is available under the current license.
     func isEnabled(_ feature: LicenseFeature) -> Bool {
-        status?.has(feature) ?? false
+        hasPowerPlan && (status?.has(feature) ?? false)
+    }
+
+    func reactivateThisMac() {
+        seatManager.clearActivation()
+        validateNow()
     }
 
     /// Called at app startup. Validates the stored app token against the backend.
@@ -283,6 +299,10 @@ final class LicensingManager: ObservableObject {
                 return
             }
 
+            seatManager.stopHeartbeatTimer()
+            seatManager.clearActivation()
+            cacheStatus(nil)
+            applyStatus(nil)
             Keychain.save(key: appTokenKey, value: token)
             if isPaymentCallback {
                 await checkSubscriptionWithRetry(appToken: token)
@@ -410,6 +430,7 @@ final class LicensingManager: ObservableObject {
     /// Checks the subscription status with retries. Used after payment callbacks
     /// to tolerate async Stripe webhook processing delays.
     private func checkSubscriptionWithRetry(appToken: String, maxAttempts: Int = 5, delaySeconds: UInt64 = 3) async {
+        retryExhaustedMessage = nil
         for attempt in 1...maxAttempts {
             await checkSubscription(appToken: appToken)
             if status?.plan.isPaid == true { return }
@@ -419,6 +440,7 @@ final class LicensingManager: ObservableObject {
             }
         }
         appLogger.warning("Subscription still inactive after \(maxAttempts) attempts")
+        retryExhaustedMessage = "Could not confirm your license. If you recently completed payment, please check your email or contact support."
     }
 
     /// Fetches subscription status from GET /api/subscription.
@@ -446,45 +468,36 @@ final class LicensingManager: ObservableObject {
             struct SubscriptionResponse: Decodable {
                 let hasActivePlan: Bool
                 let planSlug: String?
-                let status: String?
-                let periodEnd: String?
             }
 
             let result = try JSONDecoder().decode(SubscriptionResponse.self, from: data)
 
-            if result.hasActivePlan {
-                let plan = LicensePlan(slug: result.planSlug)
-                var validUntil: Date?
-                if let iso = result.periodEnd {
-                    let fmt = ISO8601DateFormatter()
-                    fmt.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-                    validUntil = fmt.date(from: iso)
-                }
+            let plan = LicensePlan(slug: result.planSlug)
+            if result.hasActivePlan && plan.isPaid {
                 let allFeatures = LicenseFeature.allCases.map(\.rawValue)
                 let newStatus = LicenseStatus(
                     licenseId: "",
                     plan: plan,
-                    features: allFeatures,
-                    validUntil: validUntil
+                    features: allFeatures
                 )
                 applyStatus(newStatus)
-                cacheStatus(newStatus)
-                appLogger.info("✅ Subscription active — plan: \(plan.displayName, privacy: .public)")
+                appLogger.info("✅ License active — plan: \(plan.displayName, privacy: .public)")
 
                 if seatManager.hasStoredActivation {
                     seatManager.startHeartbeatTimer()
                     await seatManager.heartbeatDevice(appToken: appToken)
                 } else {
-                    // Web registers the device during SSR. Check status first;
-                    // only fall back to a full activate if the web registration
-                    // didn't happen (e.g. older web version or direct app flow).
+                    // Restore an existing seat before trying to assign one.
                     let alreadyRegistered = await seatManager.checkDeviceStatus(appToken: appToken)
                     if !alreadyRegistered {
                         await seatManager.activateDevice(appToken: appToken)
                     }
                 }
+                if case .activated = seatManager.activationState {
+                    cacheStatus(newStatus)
+                }
             } else {
-                let freeStatus = LicenseStatus(licenseId: "", plan: .free, features: [], validUntil: nil)
+                let freeStatus = LicenseStatus(licenseId: "", plan: .free, features: [])
                 applyStatus(freeStatus)
                 cacheStatus(freeStatus)
                 appLogger.info("Subscription inactive or free plan")
@@ -492,8 +505,8 @@ final class LicensingManager: ObservableObject {
             lastValidated = Date()
         } catch {
             appLogger.error("Subscription check failed: \(error.localizedDescription, privacy: .public)")
-            if let current = status, current.plan.isPaid, !isCachedLicenseUsable(current) {
-                let freeStatus = LicenseStatus(licenseId: "", plan: .free, features: [], validUntil: nil)
+            if let current = status, current.plan.isPaid, !isCachedLicenseUsable() {
+                let freeStatus = LicenseStatus(licenseId: "", plan: .free, features: [])
                 applyStatus(freeStatus)
                 cacheStatus(freeStatus)
                 seatManager.markServerUnreachable()

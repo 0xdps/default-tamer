@@ -20,6 +20,7 @@ enum ActivationState: Equatable {
     case activating
     case activated(seatsUsed: Int, seatsTotal: Int)
     case overLimit(seatsUsed: Int, seatsTotal: Int)
+    case machineChangeLimit
     case deactivatedRemotely
     case serverUnreachable
     case error(String)
@@ -37,7 +38,13 @@ enum ActivationState: Equatable {
 @MainActor
 final class SeatManager: ObservableObject {
 
-    @Published private(set) var activationState: ActivationState = .idle
+    @Published private(set) var activationState: ActivationState = .idle {
+        didSet {
+            if activationState != oldValue { onActivationChanged?() }
+        }
+    }
+
+    var onActivationChanged: (@MainActor () -> Void)?
 
     private let activationIdKey = "activationId"
     private let appTokenKey = "appToken"  // Shared with LicensingManager
@@ -55,9 +62,10 @@ final class SeatManager: ObservableObject {
         Keychain.load(key: activationIdKey) != nil
     }
 
-    /// Clears the local activation ID (used on remote deactivation).
+    /// Clears the local activation when signing out or explicitly retrying.
     func clearActivation() {
         Keychain.delete(key: activationIdKey)
+        activationState = .idle
     }
 
     /// Marks the server as unreachable (used when subscription check fails
@@ -70,7 +78,7 @@ final class SeatManager: ObservableObject {
 
     /// Checks whether this device is already registered via GET /api/seats/status.
     /// Returns true if registered (and saves the activationId), false otherwise.
-    /// The web now registers devices during SSR, so this is the common fast path.
+    /// A Mac that already has a seat can restore its local activation ID.
     func checkDeviceStatus(appToken: String) async -> Bool {
         let deviceId = PersistenceManager.shared.installID
 
@@ -160,6 +168,7 @@ final class SeatManager: ObservableObject {
                 let seatsTotal: Int
             }
             struct LimitResponse: Decodable {
+                let error: String?
                 let seatsUsed: Int
                 let seatsTotal: Int
             }
@@ -174,7 +183,9 @@ final class SeatManager: ObservableObject {
                 return true
             case 403:
                 if let limit = try? JSONDecoder().decode(LimitResponse.self, from: data) {
-                    activationState = .overLimit(seatsUsed: limit.seatsUsed, seatsTotal: limit.seatsTotal)
+                    activationState = limit.error == "machine_change_limit"
+                        ? .machineChangeLimit
+                        : .overLimit(seatsUsed: limit.seatsUsed, seatsTotal: limit.seatsTotal)
                 } else {
                     activationState = .overLimit(seatsUsed: 0, seatsTotal: 0)
                 }
@@ -278,13 +289,11 @@ final class SeatManager: ObservableObject {
                         if result.active {
                             activationState = .activated(seatsUsed: result.seatsUsed, seatsTotal: result.seatsTotal)
                         } else {
-                            clearActivation()
                             activationState = .deactivatedRemotely
                         }
                     }
                     return  // Success — no retry needed
                 case 404:
-                    clearActivation()
                     activationState = .deactivatedRemotely
                     appLogger.info("Device deactivated remotely — seat released")
                     return  // Definitive — no retry

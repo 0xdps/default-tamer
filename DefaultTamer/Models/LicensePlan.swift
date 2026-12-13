@@ -2,17 +2,14 @@
 //  LicensePlan.swift
 //  Default Tamer
 //
-//  License plan model. The slug matches the NubeAuth plan slug ("free", "plus").
-//  The display name shown to users is different — "plus" is presented as "Power".
+//  License plan model.
 //
 
 import Foundation
 
-/// Wire slug values that match plan.slug in NubeAuth.
-/// Never show the raw slug to users — use `displayName` instead.
 enum LicensePlan: String, Codable, Equatable {
-    case free = "free"
-    case plus = "plus"
+    case free
+    case plus
 
     /// User-visible name. "plus" is branded as "Power" in the UI.
     var displayName: String {
@@ -24,15 +21,11 @@ enum LicensePlan: String, Codable, Equatable {
 
     var isPaid: Bool { self == .plus }
 
-    /// Initialise from an unknown slug string; returns .free for unrecognised values.
-    /// Accepts "plus", "power", "default-tamer-power", or any slug containing
-    /// "power" (NubeAuth uses non-standard slugs like "default-tamer-power").
     init(slug: String?) {
-        guard let slug else { self = .free; return }
-        let lower = slug.lowercased()
-        if lower == "plus" || lower == "power" || lower.contains("power") {
+        switch slug {
+        case "power-1", "power-2", "power-3":
             self = .plus
-        } else {
+        default:
             self = .free
         }
     }
@@ -46,12 +39,11 @@ enum LicenseFeature: String, Codable, CaseIterable {
     case shortcutRules   = "shortcut_rules"
 }
 
-/// The validated license state returned by LicensingManager after a /check call.
+/// The validated license state returned by the licensing backend.
 struct LicenseStatus: Codable, Equatable {
     let licenseId: String
     let plan: LicensePlan
     let features: [String]
-    let validUntil: Date?
 
     /// Whether a specific feature is enabled for this license.
     func has(_ feature: LicenseFeature) -> Bool {

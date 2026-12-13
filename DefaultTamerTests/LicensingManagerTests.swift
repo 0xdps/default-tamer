@@ -16,20 +16,17 @@ final class LicensePlanTests: XCTestCase {
         XCTAssertEqual(LicensePlan(slug: "free"), .free)
     }
 
-    func testInit_plus_returnsPlus() {
-        XCTAssertEqual(LicensePlan(slug: "plus"), .plus)
-    }
-
-    func testInit_powerPrefix_returnsPlus() {
+    func testSupportedPowerTiers() {
         XCTAssertEqual(LicensePlan(slug: "power-1"), .plus)
         XCTAssertEqual(LicensePlan(slug: "power-2"), .plus)
-        XCTAssertEqual(LicensePlan(slug: "power-5"), .plus)
-        XCTAssertEqual(LicensePlan(slug: "power-tq"), .plus)
+        XCTAssertEqual(LicensePlan(slug: "power-3"), .plus)
     }
 
     func testInit_unknownSlug_returnsFree() {
         XCTAssertEqual(LicensePlan(slug: "enterprise"), .free)
         XCTAssertEqual(LicensePlan(slug: "premium"), .free)
+        XCTAssertEqual(LicensePlan(slug: "power-5"), .free)
+        XCTAssertEqual(LicensePlan(slug: "plus"), .free)
     }
 
     func testInit_nil_returnsFree() {
@@ -61,8 +58,7 @@ final class LicenseStatusTests: XCTestCase {
         let status = LicenseStatus(
             licenseId: "test-id",
             plan: .plus,
-            features: ["private_browsing", "chrome_profiles"],
-            validUntil: nil
+            features: ["private_browsing", "chrome_profiles"]
         )
         XCTAssertTrue(status.has(.privateBrowsing))
         XCTAssertTrue(status.has(.chromeProfiles))
@@ -72,8 +68,7 @@ final class LicenseStatusTests: XCTestCase {
         let status = LicenseStatus(
             licenseId: "test-id",
             plan: .plus,
-            features: ["private_browsing"],
-            validUntil: nil
+            features: ["private_browsing"]
         )
         XCTAssertFalse(status.has(.chromeProfiles))
         XCTAssertFalse(status.has(.shortcutRules))
@@ -83,40 +78,27 @@ final class LicenseStatusTests: XCTestCase {
         let status = LicenseStatus(
             licenseId: "test-id",
             plan: .free,
-            features: [],
-            validUntil: nil
+            features: []
         )
         XCTAssertFalse(status.has(.privateBrowsing))
     }
 
-    func testValidUntil_encodesAndDecodes() throws {
-        let date = Date()
-        let status = LicenseStatus(
-            licenseId: "id",
-            plan: .plus,
-            features: ["private_browsing"],
-            validUntil: date
-        )
+    func testCodablePowerLicense() throws {
+        let status = LicenseStatus(licenseId: "id", plan: .plus, features: ["private_browsing"])
         let data = try JSONEncoder().encode(status)
-        let decoded = try JSONDecoder().decode(LicenseStatus.self, from: data)
-        // Date comparison with sub-second tolerance
-        XCTAssertEqual(decoded.validUntil?.timeIntervalSince1970 ?? 0,
-                       date.timeIntervalSince1970,
-                       accuracy: 1.0)
+        XCTAssertEqual(try JSONDecoder().decode(LicenseStatus.self, from: data), status)
     }
 
     func testCodable_freePlan() throws {
         let status = LicenseStatus(
             licenseId: "",
             plan: .free,
-            features: [],
-            validUntil: nil
+            features: []
         )
         let data = try JSONEncoder().encode(status)
         let decoded = try JSONDecoder().decode(LicenseStatus.self, from: data)
         XCTAssertEqual(decoded.plan, .free)
         XCTAssertEqual(decoded.features, [])
-        XCTAssertNil(decoded.validUntil)
     }
 }
 
