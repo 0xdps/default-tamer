@@ -1,0 +1,23 @@
+DefaultTamer/Utilities/Constants.swift
+  s_cdd6146614a410::t_4f4419286685b0 100
+project.yml
+  s_cdd6146614a410::t_c9a7b97745dbe6 77
+DefaultTamerWeb
+  s_cdd6146614a410::t_4917d2ae9a609a 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0526926e5d8c444f76e9c403203166c0802cb015",
+  "prompts": {},
+  "sessions": {
+    "s_cdd6146614a410": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1349fa63-a28f-417e-94a1-9259d903d8f9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
