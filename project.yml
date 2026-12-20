@@ -74,7 +74,7 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         DT_BASE_URL: "https://www.defaulttamer.app"
         DT_PROMO_URL: "https://www.defaulttamer.app/promo.json"
-        DT_ANALYTICS_URL: "https://analytics.0xlabs.space"
+        DT_ANALYTICS_URL: "https://event.anately.app"
         DT_ANALYTICS_WEBSITE_ID: "default-tamer"
       configs:
         Debug:

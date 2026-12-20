@@ -97,7 +97,7 @@ struct NetworkConstants {
 }
 
 struct AnalyticsConfig {
-    static let dataflareHost: String = Bundle.main.infoDictionary?["DTAnalyticsURL"] as? String ?? "https://analytics.0xlabs.space"
+    static let dataflareHost: String = Bundle.main.infoDictionary?["DTAnalyticsURL"] as? String ?? "https://event.anately.app"
     static let dataflareProject: String = Bundle.main.infoDictionary?["DTAnalyticsWebsiteID"] as? String ?? "default-tamer"
 }
 
