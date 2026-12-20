@@ -1,0 +1,19 @@
+DefaultTamerWeb
+  s_b5ce43b7f0683b::t_8d53922ff419df 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "16e482bd9aaba7f6e08e2c6445c449702576e3ee",
+  "prompts": {},
+  "sessions": {
+    "s_b5ce43b7f0683b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_b5ce43b7f0683b",
+        "model": "unknown"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
